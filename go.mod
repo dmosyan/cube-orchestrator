@@ -9,6 +9,8 @@ require (
 	github.com/ory/dockertest/v3 v3.12.0
 )
 
+require github.com/moby/moby v28.5.2+incompatible // indirect
+
 require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
