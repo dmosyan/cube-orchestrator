@@ -6,10 +6,9 @@ require (
 	github.com/docker/go-connections v0.6.0
 	github.com/golang-collections/collections v0.0.0-20130729185459-604e922904d3
 	github.com/google/uuid v1.6.0
-	github.com/ory/dockertest/v3 v3.12.0
 )
 
-require github.com/moby/moby v28.5.2+incompatible // indirect
+require github.com/moby/moby v28.5.2+incompatible
 
 require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect

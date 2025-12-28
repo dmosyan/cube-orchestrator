@@ -8,6 +8,7 @@ import (
 	"github.com/dmosyan/cube-orchestrator/node"
 	"github.com/dmosyan/cube-orchestrator/task"
 	"github.com/dmosyan/cube-orchestrator/worker"
+	"github.com/docker/docker/client"
 	"github.com/golang-collections/collections/queue"
 	"github.com/google/uuid"
 )
@@ -66,4 +67,57 @@ func main() {
 	}
 
 	fmt.Printf("node: %v\n", n)
+
+	fmt.Printf("Creating a test container\n")
+	dockerTask, dockerResult, err := createContainer()
+	if err != nil {
+		fmt.Printf("Error when creating a new test container %v", err)
+	}
+
+	time.Sleep(time.Second * 5)
+	fmt.Printf("Stopping the test container %s\n", dockerResult.ContainerId)
+	_ = stopContainer(dockerTask, dockerResult.ContainerId)
+
+}
+
+func createContainer() (*task.Docker, *task.DockerResult, error) {
+	c := task.Config{
+		Name:  "test-container-1",
+		Image: "postgres:13",
+		Env: []string{
+			"POSTGRES_USER=cube",
+			"PSOTGRES_PASSWORD=secret",
+		},
+	}
+
+	dc, err := client.NewClientWithOpts(client.FromEnv)
+	if err != nil {
+		fmt.Printf("Error when creating a new Docker Client: %v\n", err)
+		return nil, nil, err
+	}
+
+	d := task.Docker{
+		Client: dc,
+		Config: c,
+	}
+
+	result := d.Run()
+	if result.Error != nil {
+		fmt.Printf("%v\n", result.Error)
+		return nil, nil, result.Error
+	}
+
+	fmt.Printf("Container %s is running with config %v\n", result.ContainerId, c)
+	return &d, &result, nil
+}
+
+func stopContainer(d *task.Docker, id string) *task.DockerResult {
+	result := d.Stop(id)
+	if result.Error != nil {
+		fmt.Printf("%v\n", result.Error)
+		return nil
+	}
+
+	fmt.Printf("Container %s has been stopped and removed\n", result.ContainerId)
+	return &result
 }
