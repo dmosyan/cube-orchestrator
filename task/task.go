@@ -130,3 +130,22 @@ func (d *Docker) Run() DockerResult {
 		Result:      "success",
 	}
 }
+
+func (d *Docker) Stop(containerId string) DockerResult {
+	log.Printf("Attempting to stop container: %s\n", containerId)
+	ctx := context.Background()
+
+	err := d.Client.ContainerStop(ctx, containerId, container.StopOptions{})
+	if err != nil {
+		log.Printf("Error stopping container: %s: %v\n", containerId, err)
+		return DockerResult{Error: err}
+	}
+
+	err = d.Client.ContainerRemove(ctx, containerId, container.RemoveOptions{})
+	if err != nil {
+		log.Printf("Error removing container %s: %v\n", containerId, err)
+		return DockerResult{Error: err}
+	}
+
+	return DockerResult{Action: "stop", Result: "success", ContainerId: containerId, Error: nil}
+}
