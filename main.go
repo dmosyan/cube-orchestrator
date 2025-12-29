@@ -41,9 +41,9 @@ func main() {
 
 	fmt.Printf("worker: %v\n", w)
 	w.CollectStats()
-	w.StartTask()
+	w.StartTask(t)
 	w.RunTask()
-	w.StopTask()
+	w.StopTask(t)
 
 	m := manager.Manager{
 		Pending: *queue.New(),
@@ -86,7 +86,7 @@ func createContainer() (*task.Docker, *task.DockerResult, error) {
 		Image: "postgres:13",
 		Env: []string{
 			"POSTGRES_USER=cube",
-			"PSOTGRES_PASSWORD=secret",
+			"POSTGRES_PASSWORD=secret",
 		},
 	}
 
