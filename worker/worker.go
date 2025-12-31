@@ -25,7 +25,7 @@ func (w *Worker) CollectStats() {
 func (w *Worker) RunTask() task.DockerResult {
 	t := w.Queue.Dequeue()
 	if t == nil {
-		log.Println("No task in the queue")
+		log.Println("No tasks in the queue")
 		return task.DockerResult{Error: nil}
 	}
 
@@ -39,7 +39,7 @@ func (w *Worker) RunTask() task.DockerResult {
 	}
 
 	var result task.DockerResult
-	if task.ValidateStateTransition(taskPersisted.State, taskQueued.State) {
+	if task.ValidStateTransition(taskPersisted.State, taskQueued.State) {
 		switch taskQueued.State {
 		case task.Scheduled:
 			result = w.StartTask(taskQueued)

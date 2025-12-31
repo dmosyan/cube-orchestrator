@@ -12,14 +12,10 @@ const (
 
 var stateTransitionMap = map[State][]State{
 	Pending:   []State{Scheduled},
-	Scheduled: []State{Running, Failed},
+	Scheduled: []State{Scheduled, Running, Failed},
 	Running:   []State{Running, Completed, Failed},
 	Completed: []State{},
 	Failed:    []State{},
-}
-
-func ValidateStateTransition(src State, dst State) bool {
-	return Contains(stateTransitionMap[src], dst)
 }
 
 func Contains(states []State, state State) bool {
@@ -28,6 +24,9 @@ func Contains(states []State, state State) bool {
 			return true
 		}
 	}
-
 	return false
+}
+
+func ValidStateTransition(src State, dst State) bool {
+	return Contains(stateTransitionMap[src], dst)
 }
