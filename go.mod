@@ -10,6 +10,8 @@ require (
 
 require github.com/moby/moby v28.5.2+incompatible
 
+require github.com/go-chi/chi/v5 v5.2.3
+
 require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
