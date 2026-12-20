@@ -1,27 +1,18 @@
-# cube-orchestrator
+# Cube Orchestrator
 
-State transitions of a task
+Cube Orchestrator is a Go project for running tasks as Docker containers. A worker queues tasks, tracks their state in memory, and uses the Docker Engine API to pull images, start containers, stream their logs, and stop and remove them.
 
-| Current State  | Event | Next State |
-| ---  | --- | --- |
-| Pending  | ScheduleEvent  | Scheduled  | 
-| Pending  | ScheduleEvent  | Failed  | 
-| Scheduled  | StartTask  | Running  | 
-| Scheduled  | StartTask  | Failed  | 
-| Running  | StopTask  | Completed  | 
+## Run the demo
 
-Worker API Routes
+You need Go 1.25.5 or later and a running Docker Engine.
 
-| Method  | Route | Description |
-| ---  | --- | --- |
-| GET | /tasks | get a list of all tasks |
-| POST | /tasks | create a task |
-| DELETE | /tasks/{taskID} | stop the task identified by taskID |
+Run the demo from the repository root.
 
+```sh
+export DOCKER_HOST="unix://$HOME/.rd/docker.sock"
+go run main.go
+```
 
-| Method | Route | Description | Request Body | Response Body | Status code |
-| ---  | --- | --- | --- | --- | --- |
-| GET | /tasks | get a list of all tasks | none | list of tasks | 200 |
-| POST | /tasks | create a task | JSON-encoded task.TaskEvent | none | 201
-| DELETE | /tasks/{taskID} | stop the task identified by taskID | none | none | 204
+## Developer guide
 
+See [Application logic](docs/application-logic.md) for the task lifecycle, package responsibilities, and worker HTTP API behavior.
