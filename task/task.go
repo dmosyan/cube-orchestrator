@@ -6,6 +6,7 @@ import (
 	"log"
 	"math"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/docker/docker/api/types/container"
@@ -22,6 +23,8 @@ type Task struct {
 	Name          string
 	State         State
 	Image         string
+	Cmd           []string
+	Env           []string
 	Memory        int64
 	Disk          int64
 	Cpu           float64
@@ -45,6 +48,7 @@ type Config struct {
 	AttachStdout  bool
 	AttachStderr  bool
 	ExposedPorts  nat.PortSet
+	PortBindings  map[string]string
 	Cmd           []string
 	Image         string
 	Memory        int64
@@ -58,7 +62,10 @@ func NewConfig(t *Task) *Config {
 	return &Config{
 		Name:          t.Name,
 		ExposedPorts:  t.ExposedPorts,
+		PortBindings:  t.PortBindings,
+		Cmd:           t.Cmd,
 		Image:         t.Image,
+		Env:           t.Env,
 		Cpu:           t.Cpu,
 		Memory:        t.Memory,
 		Disk:          t.Disk,
@@ -106,6 +113,7 @@ func (d *Docker) Run() DockerResult {
 
 	cc := container.Config{
 		Image:        d.Config.Image,
+		Cmd:          d.Config.Cmd,
 		Tty:          false,
 		Env:          d.Config.Env,
 		ExposedPorts: d.Config.ExposedPorts,
@@ -114,6 +122,7 @@ func (d *Docker) Run() DockerResult {
 	hc := container.HostConfig{
 		RestartPolicy:   rp,
 		Resources:       r,
+		PortBindings:    portBindings(d.Config.PortBindings),
 		PublishAllPorts: true,
 	}
 
@@ -131,10 +140,14 @@ func (d *Docker) Run() DockerResult {
 	out, err := d.Client.ContainerLogs(ctx, resp.ID, container.LogsOptions{ShowStdout: true, ShowStderr: true, Follow: true})
 	if err != nil {
 		log.Printf("Error getting logs for container: %s: %v\n", resp.ID, err)
-		return DockerResult{Error: err}
+	} else {
+		go func() {
+			defer out.Close()
+			if _, err := stdcopy.StdCopy(os.Stdout, os.Stderr, out); err != nil {
+				log.Printf("Error streaming logs for container: %s: %v\n", resp.ID, err)
+			}
+		}()
 	}
-
-	stdcopy.StdCopy(os.Stdout, os.Stderr, out)
 
 	return DockerResult{
 		ContainerId: resp.ID,
@@ -160,4 +173,24 @@ func (d *Docker) Stop(containerId string) DockerResult {
 	}
 
 	return DockerResult{Action: "stop", Result: "success", ContainerId: containerId, Error: nil}
+}
+
+func portBindings(bindings map[string]string) nat.PortMap {
+	portMap := nat.PortMap{}
+	for containerPort, hostPort := range bindings {
+		proto, portNumber := nat.SplitProtoPort(containerPort)
+		if proto == "" {
+			proto = "tcp"
+		}
+
+		port, err := nat.NewPort(strings.ToLower(proto), portNumber)
+		if err != nil {
+			log.Printf("Invalid port binding %q -> %q: %v\n", containerPort, hostPort, err)
+			continue
+		}
+
+		portMap[port] = []nat.PortBinding{{HostPort: hostPort}}
+	}
+
+	return portMap
 }

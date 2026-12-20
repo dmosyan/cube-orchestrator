@@ -19,7 +19,7 @@ func (a *Api) StartTaskHandler(w http.ResponseWriter, r *http.Request) {
 	err := d.Decode(&te)
 	if err != nil {
 		msg := fmt.Sprintf("Error unmarshalling body: %v\n", err)
-		log.Printf(msg)
+		log.Print(msg)
 		w.WriteHeader(400)
 		e := ErrResponse{
 			HttpStatusCode: 400,
@@ -30,10 +30,25 @@ func (a *Api) StartTaskHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	a.Worker.AddTask(te.Task)
-	log.Printf("Added task %v\n", te.Task.ID)
+	taskToQueue := te.Task
+	if taskToQueue.ID == uuid.Nil {
+		if te.ID != uuid.Nil {
+			taskToQueue.ID = te.ID
+		} else {
+			taskToQueue.ID = uuid.New()
+		}
+	}
+	if te.State != task.Pending {
+		taskToQueue.State = te.State
+	}
+	if taskToQueue.State == task.Pending {
+		taskToQueue.State = task.Scheduled
+	}
+
+	a.Worker.AddTask(taskToQueue)
+	log.Printf("Added task %v\n", taskToQueue.ID)
 	w.WriteHeader(201)
-	json.NewEncoder(w).Encode(te.Task)
+	json.NewEncoder(w).Encode(taskToQueue)
 }
 
 func (a *Api) GetTasksHandler(w http.ResponseWriter, r *http.Request) {
@@ -47,17 +62,25 @@ func (a *Api) StopTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if taskID == "" {
 		log.Printf("No taskID passed in request.\n")
 		w.WriteHeader(400)
+		return
 	}
 
-	tID, _ := uuid.Parse(taskID)
+	tID, err := uuid.Parse(taskID)
+	if err != nil {
+		log.Printf("Invalid taskID %q: %v\n", taskID, err)
+		w.WriteHeader(400)
+		return
+	}
+
 	_, ok := a.Worker.Db[tID]
 	if !ok {
 		log.Printf("No task with ID %v found", tID)
 		w.WriteHeader(404)
+		return
 	}
 
 	taskToStop := a.Worker.Db[tID]
-	// make a copy not to modify the task in teh datastore
+	// Make a copy to avoid modifying the task in the datastore.
 	taskCopy := *taskToStop
 	taskCopy.State = task.Completed
 	a.Worker.AddTask(taskCopy)
