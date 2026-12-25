@@ -44,6 +44,14 @@ func (a *Api) StartTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if taskToQueue.State == task.Pending {
 		taskToQueue.State = task.Scheduled
 	}
+	if taskToQueue.State != task.Scheduled {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(ErrResponse{
+			HttpStatusCode: http.StatusBadRequest,
+			Message:        fmt.Sprintf("Cannot start a task with state %d. Use Scheduled (%d).", taskToQueue.State, task.Scheduled),
+		})
+		return
+	}
 
 	a.Worker.AddTask(taskToQueue)
 	log.Printf("Added task %v\n", taskToQueue.ID)
