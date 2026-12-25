@@ -30,7 +30,7 @@ func (a *Api) initRouter() {
 	})
 }
 
-func (a *Api) Start() {
+func (a *Api) Start() error {
 	a.initRouter()
-	http.ListenAndServe(fmt.Sprintf("%s:%d", a.Address, a.Port), a.Router)
+	return http.ListenAndServe(fmt.Sprintf("%s:%d", a.Address, a.Port), a.Router)
 }

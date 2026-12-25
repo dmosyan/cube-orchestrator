@@ -30,7 +30,9 @@ func main() {
 	}
 
 	go runTasks(&w)
-	api.Start()
+	if err := api.Start(); err != nil {
+		log.Fatalf("HTTP server failed: %v", err)
+	}
 }
 
 func runTasks(w *worker.Worker) {
