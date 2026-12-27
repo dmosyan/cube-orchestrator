@@ -1,4 +1,4 @@
-package worker
+package stats
 
 import (
 	"log"
@@ -11,6 +11,7 @@ type Stats struct {
 	DiskStats *linux.Disk
 	CpuStats  *linux.CPUStat
 	LoadStats *linux.LoadAvg
+	TaskCount int
 }
 
 func (s *Stats) MemTotalKb() uint64 {
@@ -54,15 +55,6 @@ func (s *Stats) CpuUsage() float64 {
 	return (float64(total) - float64(idle)) / float64(total)
 }
 
-func GetStats() *Stats {
-	return &Stats{
-		MemStats:  GetMemoryInfo(),
-		DiskStats: GetDiskInfo(),
-		CpuStats:  GetCpuStats(),
-		LoadStats: GetLoadAvg(),
-	}
-}
-
 func GetMemoryInfo() *linux.MemInfo {
 	memstats, err := linux.ReadMemInfo("/proc/meminfo")
 	if err != nil {
@@ -104,4 +96,13 @@ func GetLoadAvg() *linux.LoadAvg {
 	}
 
 	return loadavg
+}
+
+func GetStats() *Stats {
+	return &Stats{
+		MemStats:  GetMemoryInfo(),
+		DiskStats: GetDiskInfo(),
+		CpuStats:  GetCpuStats(),
+		LoadStats: GetLoadAvg(),
+	}
 }

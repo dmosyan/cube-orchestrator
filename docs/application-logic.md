@@ -44,6 +44,7 @@ The worker dispatches only requests for `Scheduled` and `Completed`. Other desti
 | GET | `/tasks` | Returns HTTP 200 and a JSON array of task records in the worker's map. A newly queued task becomes visible once the worker processes it. |
 | POST | `/tasks` | Decodes a JSON `task.TaskEvent`, queues its task, and returns HTTP 201 with the queued task as JSON. Invalid JSON, including unknown fields, returns HTTP 400. |
 | DELETE | `/tasks/{taskID}` | Looks up the UUID and queues a copy of the stored task with state `Completed`. Returns HTTP 204 after queueing, HTTP 400 for an invalid UUID, or HTTP 404 for a UUID absent from the map. |
+| GET | `/stats` | Returns HTTP 200 and worker metrics |
 
 For POST, the task's own ID takes precedence over the event ID. If both are empty, the handler generates a UUID. A non-`Pending` event state overrides the nested task state. A task that is still `Pending` after this step is queued as `Scheduled`.
 

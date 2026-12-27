@@ -6,6 +6,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/dmosyan/cube-orchestrator/stats"
 	"github.com/dmosyan/cube-orchestrator/task"
 	"github.com/golang-collections/collections/queue"
 	"github.com/google/uuid"
@@ -16,10 +17,7 @@ type Worker struct {
 	Queue     queue.Queue
 	Db        map[uuid.UUID]*task.Task
 	TaskCount int
-}
-
-func (w *Worker) CollectStats() {
-	fmt.Println("Collecting stats...")
+	Stats     *stats.Stats
 }
 
 func (w *Worker) RunTask() task.DockerResult {
@@ -104,4 +102,13 @@ func (w *Worker) GetTasks() []*task.Task {
 	}
 
 	return tasks
+}
+
+func (w *Worker) CollectStats() {
+	for {
+		log.Println("Collecting stats")
+		w.Stats = stats.GetStats()
+		w.TaskCount = w.Stats.TaskCount
+		time.Sleep(15 * time.Second)
+	}
 }
