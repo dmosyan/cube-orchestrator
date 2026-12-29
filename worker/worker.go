@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/dmosyan/cube-orchestrator/stats"
@@ -18,6 +19,7 @@ type Worker struct {
 	Db        map[uuid.UUID]*task.Task
 	TaskCount int
 	Stats     *stats.Stats
+	statsMu   sync.RWMutex
 }
 
 func (w *Worker) RunTask() task.DockerResult {
@@ -104,11 +106,25 @@ func (w *Worker) GetTasks() []*task.Task {
 	return tasks
 }
 
+func (w *Worker) GetStats() *stats.Stats {
+	w.statsMu.RLock()
+	defer w.statsMu.RUnlock()
+	return w.Stats
+}
+
+func (w *Worker) RefreshStats() {
+	log.Println("Collecting stats")
+	snapshot := stats.GetStats()
+	w.statsMu.Lock()
+	defer w.statsMu.Unlock()
+	w.Stats = snapshot
+	w.TaskCount = snapshot.TaskCount
+}
+
 func (w *Worker) CollectStats() {
-	for {
-		log.Println("Collecting stats")
-		w.Stats = stats.GetStats()
-		w.TaskCount = w.Stats.TaskCount
-		time.Sleep(15 * time.Second)
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for range ticker.C {
+		w.RefreshStats()
 	}
 }

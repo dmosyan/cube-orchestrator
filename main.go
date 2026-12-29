@@ -30,6 +30,8 @@ func main() {
 	}
 
 	go runTasks(&w)
+	w.RefreshStats()
+	go w.CollectStats()
 	if err := api.Start(); err != nil {
 		log.Fatalf("HTTP server failed: %v", err)
 	}
